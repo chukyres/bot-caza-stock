@@ -1,0 +1,72 @@
+name: Monitor stock Mushoku Tensei
+
+on:
+  schedule:
+    # Cada 45 minutos exactos (cron no admite "cada 45 min" en una sola línea:
+    # "*/45" correría a los :00 y :45 de cada hora). Estas 4 líneas forman un
+    # ciclo de 3 horas: 00:00, 00:45, 01:30, 02:15, 03:00 ... (hora UTC).
+    - cron: "0 0-21/3 * * *"
+    - cron: "45 0-21/3 * * *"
+    - cron: "30 1-22/3 * * *"
+    - cron: "15 2-23/3 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "Modo de ejecución"
+        type: choice
+        default: normal
+        options:
+          - normal       # revisa tiendas y envía alertas
+          - test-email   # solo envía un correo de prueba
+          - dry-run      # revisa tiendas sin enviar correo ni guardar estado
+
+permissions:
+  contents: write   # necesario para hacer commit de state.json
+
+concurrency:
+  group: monitor-stock
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Ejecutar monitor
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          MODO: ${{ github.event.inputs.modo || 'normal' }}
+        run: |
+          case "$MODO" in
+            test-email) python monitor.py --test-email ;;
+            dry-run)    python monitor.py --dry-run -v ;;
+            *)          python monitor.py ;;
+          esac
+
+      - name: Guardar state.json (commit automático)
+        if: success() || failure()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          if git diff --staged --quiet; then
+            echo "state.json sin cambios"
+          else
+            git commit -m "chore: actualizar state.json [skip ci]"
+            git pull --rebase --autostash
+            git push
+          fi
