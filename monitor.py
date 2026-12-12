@@ -65,6 +65,11 @@ ACEPTAR_EDICION_ARGENTINA = True
 # ¿Avisar también de preventas (se pueden comprar, pero llegan más adelante)?
 ALERTAR_PREVENTAS = True
 
+# Revisiones SEGUIDAS sin ver un producto con stock antes de "olvidar" su aviso
+# (y volver a avisar si regresa). Una sola ausencia puede ser un fallo parcial
+# (una ficha que no cargó, una búsqueda caída...), no un agotamiento real.
+AUSENCIAS_PARA_OLVIDAR = 3
+
 # --- Tiendas Shopify: añade más con {"nombre": ..., "url": ...} -------------
 # OJO: verificado en diciembre 2026, NINGUNA de las 4 tiendas pedidas usa Shopify:
 # bazarhistorias.cl, damemimanga.cl y akumetsumangastore.cl son WooCommerce, y
@@ -901,9 +906,9 @@ def ejecutar(dry_run: bool = False) -> int:
     disponibles = {o.clave: o for o in todas
                    if o.disponible and (ALERTAR_PREVENTAS or not o.preventa)}
     nuevas = [o for clave, o in disponibles.items() if clave not in notificados]
-    # Solo "olvidamos" un aviso si su tienda se revisó bien y ya no tiene stock;
-    # si la tienda falló, no sabemos nada y mantenemos el registro.
-    agotadas = [clave for clave, info in notificados.items()
+    # Avisos cuya tienda se revisó bien pero hoy no muestra el producto con stock.
+    # Si la tienda falló entera, no sabemos nada y no se cuenta como ausencia.
+    ausentes = [clave for clave, info in notificados.items()
                 if info.get("tienda") in fuentes_ok and clave not in disponibles]
 
     codigo = 0
@@ -924,10 +929,27 @@ def ejecutar(dry_run: bool = False) -> int:
     else:
         log.info("Sin novedades.")
 
-    for clave in agotadas:
-        log.info("   ↺ %s ya no tiene stock; se volverá a avisar si regresa", clave)
-        if not dry_run:
-            notificados.pop(clave, None)
+    # Solo se olvida un aviso tras AUSENCIAS_PARA_OLVIDAR revisiones seguidas sin
+    # stock: así un fallo parcial de la tienda no provoca un falso "volvió".
+    for clave in ausentes:
+        ausencias = notificados[clave].get("ausencias", 0) + 1
+        if ausencias >= AUSENCIAS_PARA_OLVIDAR:
+            log.info("   ↺ %s sin stock en %d revisiones seguidas; se volverá a avisar si regresa",
+                     clave, ausencias)
+            if not dry_run:
+                notificados.pop(clave, None)
+                cambios = True
+        else:
+            log.info("   ? %s no aparece con stock (%d/%d); se confirmará en las próximas revisiones",
+                     clave, ausencias, AUSENCIAS_PARA_OLVIDAR)
+            if not dry_run:
+                notificados[clave]["ausencias"] = ausencias
+                cambios = True
+
+    # Si vuelve a verse con stock, se reinicia el conteo de ausencias.
+    for clave in disponibles:
+        if notificados.get(clave, {}).get("ausencias") and not dry_run:
+            del notificados[clave]["ausencias"]
             cambios = True
 
     if cambios and not dry_run:
