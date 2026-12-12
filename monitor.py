@@ -70,6 +70,11 @@ ALERTAR_PREVENTAS = True
 # (una ficha que no cargó, una búsqueda caída...), no un agotamiento real.
 AUSENCIAS_PARA_OLVIDAR = 3
 
+# GitHub desactiva los workflows programados de repos públicos tras 60 días sin
+# actividad. Si state.json no ha cambiado en estos días, se guarda igual (campo
+# "latido") para que el workflow haga un commit y el repo siga activo.
+LATIDO_DIAS = 30
+
 # --- Tiendas Shopify: añade más con {"nombre": ..., "url": ...} -------------
 # OJO: verificado en diciembre 2026, NINGUNA de las 4 tiendas pedidas usa Shopify:
 # bazarhistorias.cl, damemimanga.cl y akumetsumangastore.cl son WooCommerce, y
@@ -952,7 +957,21 @@ def ejecutar(dry_run: bool = False) -> int:
             del notificados[clave]["ausencias"]
             cambios = True
 
+    # Latido: "latido" guarda la fecha del último guardado de state.json (= último
+    # commit del workflow). Si pasaron LATIDO_DIAS sin cambios, se fuerza uno.
+    ahora_dt = datetime.now(timezone.utc)
+    try:
+        ultimo_latido = datetime.fromisoformat(estado.get("latido", ""))
+    except ValueError:
+        ultimo_latido = None
+    if not cambios and not dry_run and (
+            ultimo_latido is None or (ahora_dt - ultimo_latido).days >= LATIDO_DIAS):
+        log.info("💓 Latido: %s sin cambios en state.json; se guarda para mantener activo el repo",
+                 "primera vez" if ultimo_latido is None else f"{(ahora_dt - ultimo_latido).days} días")
+        cambios = True
+
     if cambios and not dry_run:
+        estado["latido"] = ahora_dt.isoformat(timespec="seconds")
         guardar_estado(estado)
         log.info("state.json actualizado")
 
