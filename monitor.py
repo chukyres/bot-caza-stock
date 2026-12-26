@@ -310,7 +310,12 @@ def evaluar_producto(titulo: str, contexto: str = "", descripcion: str = "",
     for neg in NEGATIVOS_CONTEXTO:
         if contiene(f"{t} {c}", neg):
             return None, "", f"etiquetas/editorial contienen '{neg}'"
+    titulo_dice_novela = bool(_PATRON_TITULO_NOVELA.search(t))
     for neg in NEGATIVOS_DESCRIPCION:
+        # Bazar Historias acredita por error a "Yuka Fujikawa (arte)" también en
+        # las NOVELAS; si el título ya dice "novela", ese negativo no aplica.
+        if neg == "fujikawa" and titulo_dice_novela:
+            continue
         if contiene(d, neg):
             return None, "", f"descripción contiene '{neg}'"
     if "light novel" in f"{t} {c}" and "panini" not in todo and "espanol" not in todo:
