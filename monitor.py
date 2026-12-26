@@ -819,20 +819,30 @@ def _enviar(asunto: str, texto: str, cuerpo_html: str) -> bool:
     return True
 
 
-def enviar_alerta(ofertas: list[Oferta]) -> bool:
+def enviar_alerta(ofertas: list[Oferta], claves_nuevas: set[str] | None = None) -> bool:
+    """Envía TODO el stock disponible (`ofertas`) y marca con 🆕 las de `claves_nuevas`."""
+    if claves_nuevas is None:
+        claves_nuevas = {o.clave for o in ofertas}
     ofertas = sorted(ofertas, key=lambda o: (o.tomo, o.tienda))
-    tomos = ", ".join(str(t) for t in sorted({o.tomo for o in ofertas}))
-    asunto = f"📚 ¡Stock! Mushoku Tensei Novela — tomo(s) {tomos}"
+    tomos_nuevos = sorted({o.tomo for o in ofertas if o.clave in claves_nuevas})
+    if tomos_nuevos:
+        asunto = ("📚 ¡Stock! Mushoku Tensei Novela — nuevo: tomo(s) "
+                  + ", ".join(str(t) for t in tomos_nuevos))
+    else:
+        asunto = "📚 Stock disponible — Mushoku Tensei Novela"
 
-    lineas = ["¡Hay stock de tomos que buscas!", ""]
+    lineas = ["Todo el stock disponible ahora de los tomos que buscas (🆕 = aviso nuevo):", ""]
     filas = []
     for o in ofertas:
         estado = "PREVENTA" if o.preventa else "Disponible"
-        lineas.append(f"• Tomo {o.tomo} — {o.tienda} — {o.precio_texto} — {estado} "
+        nuevo = o.clave in claves_nuevas
+        marca = "🆕 " if nuevo else ""
+        fondo = " style='background:#fff8e1'" if nuevo else ""
+        lineas.append(f"• {marca}Tomo {o.tomo} — {o.tienda} — {o.precio_texto} — {estado} "
                       f"(edición {o.edicion})\n  {o.titulo}\n  {o.url}\n")
         filas.append(
-            f"<tr><td style='padding:8px;font-size:20px;text-align:center'><b>{o.tomo}</b></td>"
-            f"<td style='padding:8px'>{html.escape(o.tienda)}<br>"
+            f"<tr{fondo}><td style='padding:8px;font-size:20px;text-align:center'><b>{o.tomo}</b></td>"
+            f"<td style='padding:8px'>{'<b>🆕 NUEVO</b><br>' if nuevo else ''}{html.escape(o.tienda)}<br>"
             f"<small style='color:#666'>{html.escape(o.titulo)}</small></td>"
             f"<td style='padding:8px;white-space:nowrap'>{html.escape(o.precio_texto)}</td>"
             f"<td style='padding:8px'>{estado}<br><small>Ed. {html.escape(o.edicion)}</small></td>"
@@ -845,12 +855,13 @@ def enviar_alerta(ofertas: list[Oferta]) -> bool:
     cuerpo_html = (
         "<div style='font-family:Arial,sans-serif'>"
         "<h2>📚 ¡Stock de Mushoku Tensei (novela)!</h2>"
+        "<p>Todo lo disponible ahora; <b>🆕 NUEVO</b> marca lo que no se te había avisado.</p>"
         "<table border='1' cellspacing='0' style='border-collapse:collapse;border-color:#ddd'>"
         "<tr style='background:#f2f2f2'><th>Tomo</th><th>Tienda</th><th>Precio</th>"
         "<th>Estado</th><th>Enlace</th></tr>"
         + "".join(filas) +
         f"</table><p style='color:#888;font-size:12px'>Revisado: {ahora} · "
-        "No volverás a recibir aviso de estos productos hasta que se agoten y regresen.</p></div>"
+        "Solo recibes correo cuando aparece algo nuevo; cada correo incluye todo el stock del momento.</p></div>"
     )
     return _enviar(asunto, "\n".join(lineas), cuerpo_html)
 
@@ -916,6 +927,7 @@ def ejecutar(dry_run: bool = False, enviar_todo: bool = False) -> int:
     disponibles = {o.clave: o for o in todas
                    if o.disponible and (ALERTAR_PREVENTAS or not o.preventa)}
     nuevas = [o for clave, o in disponibles.items() if clave not in notificados]
+    claves_nuevas = {o.clave for o in nuevas}
     if enviar_todo:
         # Modo "enviar todo": se manda TODO lo que hay con stock ahora, aunque ya
         # se hubiera avisado antes.
@@ -937,7 +949,7 @@ def ejecutar(dry_run: bool = False, enviar_todo: bool = False) -> int:
                  ", ".join(f"tomo {o.tomo} @ {o.tienda}" for o in nuevas))
         if dry_run:
             log.info("   (dry-run: no se envía correo)")
-        elif enviar_alerta(nuevas):
+        elif enviar_alerta(list(disponibles.values()), claves_nuevas):
             ahora = datetime.now(timezone.utc).isoformat(timespec="seconds")
             for o in nuevas:
                 notificados[o.clave] = {"tienda": o.tienda, "tomo": o.tomo, "url": o.url,
