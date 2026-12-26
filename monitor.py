@@ -875,7 +875,7 @@ def imprimir_resumen(ofertas: list[Oferta]) -> None:
             log.info("  Tomo %2d: — no listado en ninguna tienda", tomo)
 
 
-def ejecutar(dry_run: bool = False) -> int:
+def ejecutar(dry_run: bool = False, enviar_todo: bool = False) -> int:
     estado = cargar_estado()
     notificados: dict = estado["notificados"]
     cliente = ClienteHTTP()
@@ -911,6 +911,15 @@ def ejecutar(dry_run: bool = False) -> int:
     disponibles = {o.clave: o for o in todas
                    if o.disponible and (ALERTAR_PREVENTAS or not o.preventa)}
     nuevas = [o for clave, o in disponibles.items() if clave not in notificados]
+    if enviar_todo:
+        # Modo "enviar todo": se manda TODO lo que hay con stock ahora, aunque ya
+        # se hubiera avisado antes.
+        nuevas = list(disponibles.values())
+        if not nuevas and not dry_run and fuentes_ok:
+            _enviar("📭 Mushoku Tensei Novela — sin stock ahora",
+                    "Ahora mismo no hay stock de ninguno de los tomos que buscas.",
+                    "<p>Ahora mismo <b>no hay stock</b> de ninguno de los tomos que buscas: "
+                    + ", ".join(str(t) for t in sorted(TOMOS_OBJETIVO)) + ".</p>")
     # Avisos cuya tienda se revisó bien pero hoy no muestra el producto con stock.
     # Si la tienda falló entera, no sabemos nada y no se cuenta como ausencia.
     ausentes = [clave for clave, info in notificados.items()
@@ -987,6 +996,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Monitor de stock Mushoku Tensei (novela).")
     parser.add_argument("--dry-run", action="store_true", help="no envía correos ni guarda estado")
     parser.add_argument("--test-email", action="store_true", help="envía un correo de prueba")
+    parser.add_argument("--enviar-todo", action="store_true",
+                        help="envía un correo con TODO el stock disponible ahora, aunque ya se hubiera avisado")
     parser.add_argument("-v", "--verbose", action="store_true", help="log detallado")
     args = parser.parse_args()
 
@@ -1000,7 +1011,7 @@ def main() -> int:
 
     if args.test_email:
         return 0 if enviar_correo_prueba() else 1
-    return ejecutar(dry_run=args.dry_run)
+    return ejecutar(dry_run=args.dry_run, enviar_todo=args.enviar_todo)
 
 
 if __name__ == "__main__":

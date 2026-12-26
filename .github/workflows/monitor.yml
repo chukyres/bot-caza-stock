@@ -17,6 +17,7 @@ on:
         default: normal
         options:
           - normal       # revisa tiendas y envía alertas
+          - enviar-todo  # envía TODO el stock disponible ahora (aunque ya se avisó)
           - test-email   # solo envía un correo de prueba
           - dry-run      # revisa tiendas sin enviar correo ni guardar estado
 
@@ -52,6 +53,7 @@ jobs:
           MODO: ${{ github.event.inputs.modo || 'normal' }}
         run: |
           case "$MODO" in
+            enviar-todo) python monitor.py --enviar-todo ;;
             test-email) python monitor.py --test-email ;;
             dry-run)    python monitor.py --dry-run -v ;;
             *)          python monitor.py ;;
