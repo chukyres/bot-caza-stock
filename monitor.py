@@ -53,7 +53,7 @@ from urllib3.util.retry import Retry
 # ════════════════════════════════════════════════════════════════════════════
 
 # Tomos que quieres cazar.
-TOMOS_OBJETIVO: set[int] = {9, 10, 12, 13, 14, 15, 16, 17, 18}
+TOMOS_OBJETIVO: set[int] = {9, 10, 11, 12, 13, 15, 17}
 
 # Por debajo de este precio (en CLP) se asume que es el MANGA y se descarta.
 PRECIO_MINIMO_CLP = 16_500
