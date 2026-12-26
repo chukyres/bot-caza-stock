@@ -1,5 +1,5 @@
 {
-  "latido": "2026-12-26T17:11:10+00:00",
+  "latido": "2026-12-26T20:50:43+00:00",
   "notificados": {
     "Akumetsu Manga Store|tomo10|https://akumetsumangastore.cl/producto/mushoku-tensei-novela-10-mx/": {
       "notificado": "2026-12-26T16:35:34+00:00",
@@ -8,7 +8,15 @@
       "tomo": 10,
       "url": "https://akumetsumangastore.cl/producto/mushoku-tensei-novela-10-mx/"
     },
+    "Akumetsu Manga Store|tomo11|https://akumetsumangastore.cl/producto/mushoku-tensei-novela-11-mx/": {
+      "notificado": "2026-12-26T20:50:43+00:00",
+      "precio": "$27.000 CLP",
+      "tienda": "Akumetsu Manga Store",
+      "tomo": 11,
+      "url": "https://akumetsumangastore.cl/producto/mushoku-tensei-novela-11-mx/"
+    },
     "Akumetsu Manga Store|tomo14|https://akumetsumangastore.cl/producto/mushoku-tensei-novela-14-mx/": {
+      "ausencias": 1,
       "notificado": "2026-12-26T16:35:34+00:00",
       "precio": "$27.000 CLP",
       "tienda": "Akumetsu Manga Store",
@@ -16,6 +24,7 @@
       "url": "https://akumetsumangastore.cl/producto/mushoku-tensei-novela-14-mx/"
     },
     "Akumetsu Manga Store|tomo16|https://akumetsumangastore.cl/producto/mushoku-tensei-novela-16-mx/": {
+      "ausencias": 1,
       "notificado": "2026-12-26T16:35:34+00:00",
       "precio": "$27.000 CLP",
       "tienda": "Akumetsu Manga Store",
@@ -23,6 +32,7 @@
       "url": "https://akumetsumangastore.cl/producto/mushoku-tensei-novela-16-mx/"
     },
     "Akumetsu Manga Store|tomo18|https://akumetsumangastore.cl/producto/mushoku-tensei-novela-18-mx/": {
+      "ausencias": 1,
       "notificado": "2026-12-26T16:35:34+00:00",
       "precio": "$27.000 CLP",
       "tienda": "Akumetsu Manga Store",
@@ -35,6 +45,13 @@
       "tienda": "Panini México (oficial)",
       "tomo": 10,
       "url": "https://tiendapanini.com.mx/mushoku-tensei-novela-n10"
+    },
+    "Panini México (oficial)|tomo11|https://tiendapanini.com.mx/mushoku-tensei-novela-n11": {
+      "notificado": "2026-12-26T20:50:43+00:00",
+      "precio": "$249.00 MXN",
+      "tienda": "Panini México (oficial)",
+      "tomo": 11,
+      "url": "https://tiendapanini.com.mx/mushoku-tensei-novela-n11"
     }
   }
 }
