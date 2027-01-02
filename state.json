@@ -1,5 +1,5 @@
 {
-  "latido": "2027-01-02T00:12:30+00:00",
+  "latido": "2027-01-02T01:46:58+00:00",
   "notificados": {
     "Akumetsu Manga Store|tomo10|https://akumetsumangastore.cl/producto/mushoku-tensei-novela-10-mx/": {
       "notificado": "2026-12-26T21:49:19+00:00",
@@ -21,6 +21,13 @@
       "tienda": "Bazar Historias",
       "tomo": 11,
       "url": "https://bazarhistorias.cl/mushoku-tensei-novela-11/"
+    },
+    "Panini México (oficial)|tomo11|https://tiendapanini.com.mx/mushoku-tensei-novela-n11": {
+      "notificado": "2027-01-02T01:46:58+00:00",
+      "precio": "$249.00 MXN",
+      "tienda": "Panini México (oficial)",
+      "tomo": 11,
+      "url": "https://tiendapanini.com.mx/mushoku-tensei-novela-n11"
     }
   }
 }
